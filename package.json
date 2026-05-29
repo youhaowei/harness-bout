@@ -1,0 +1,14 @@
+{
+  "name": "harness-bout",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "bout": "src/cli.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "bun-types": "^1.3.14"
+  }
+}
