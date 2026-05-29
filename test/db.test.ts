@@ -173,6 +173,39 @@ test("traits: aggregate per harness and model by tag+sentiment; antiPatterns fol
   expect(winner.traits).toHaveLength(2);
 });
 
+test("export: neutral per-candidate projection, no effort/difficulty scoring", async () => {
+  const db = await freshDb();
+  db.logBout({
+    ticket: "T-1",
+    taskType: "feature",
+    candidates: [
+      candidate("claude-code", "winner", {
+        model: "opus-4.8",
+        traits: [
+          { tag: "spec-fit", sentiment: "strength" },
+          { tag: "verbose-diff", sentiment: "weakness" },
+        ],
+      }),
+      candidate("codex", "runner-up", { model: "gpt-5.5" }), // no traits
+    ],
+  });
+
+  const [exp] = db.exportBouts({ ticket: "T-1" });
+  expect(exp.ticket).toBe("T-1");
+  expect(exp.taskType).toBe("feature");
+  expect(exp.candidateCount).toBe(2);
+  expect(exp.candidatesWithWeakness).toBe(1); // only the winner has a weakness
+  // Per-candidate facts, traits split by sentiment.
+  const w = exp.candidates.find((c: { outcome: string }) => c.outcome === "winner");
+  expect(w.model).toBe("opus-4.8");
+  expect(w.strengths).toEqual(["spec-fit"]);
+  expect(w.weaknesses).toEqual(["verbose-diff"]);
+  // Neutral: no effort/difficulty/score field leaks into the projection.
+  for (const k of Object.keys(exp)) {
+    expect(k).not.toMatch(/effort|difficulty|score|estimate/i);
+  }
+});
+
 test("validation happens in the CLI, not db — logBout trusts its input shape", async () => {
   // db.logBout does not enforce one-winner (the CLI's validateBout does); this
   // just documents that the ledger is a thin store. Two winners insert fine here.

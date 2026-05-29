@@ -35,6 +35,7 @@ bout log --supersede --json bout.json  # re-judge a ticket — supersedes prior 
 bout show <ticket|boutId>              # full judgment (audit the tags vs findings)
 bout list [--task-type X] [--include-superseded]
 bout stats [--task-type X] [--harness Y]
+bout export [<ticket>] [--task-type X]  # neutral per-candidate JSON for consumers
 ```
 
 ### The record — three layers
@@ -43,8 +44,9 @@ Each candidate carries **evidence → judgment → index**, written in one `bout
 
 1. **findings** — concrete, checkable observations from the diff
 2. **pros / cons** — what the findings mean (the weighed judgment)
-3. **aggregation tags** — `outcome`, `scopeFit`, `decisionsHonored/Violated`,
-   `antiPatterns` — distilled from layers 1–2, this is what `stats` counts
+3. **aggregation tags** — `traits` ({tag, sentiment}), `outcome`, `scopeFit`,
+   `decisionsHonored/Violated` — distilled from layers 1–2; this is what `stats` counts.
+   `stats` leads with the trait profile (what each is good/bad at); win-rate is secondary.
 
 `harness` is the tool (`claude-code` / `codex` / `cursor`); `model` is the tier it ran
 (`opus-4.8`, `sonnet-4.6`, `gpt-5.5`, `composer-2.5`). They're orthogonal — `stats`
@@ -53,11 +55,21 @@ coin-flip when it's really two model tiers with opposite outcomes.
 
 See [`JUDGING.md`](./JUDGING.md) for the full rubric and the record schema.
 
+## Consumers
+
+`bout export` emits a neutral, per-candidate JSON projection of bout's own facts —
+harness, model, outcome, scope-fit, and traits split by sentiment — for external
+systems to interpret. It carries **no** effort/difficulty/score field on purpose: an
+estimation or retrospective system can read `bout export` and decide, e.g., whether a
+ticket was harder than its size implied — but that interpretation is the consumer's job,
+not bout's. Difficulty, if derived, should come from *consensus* across candidates (did
+they all struggle), not from spread (a wide spread is usually harness/model variance).
+
 ## Layout
 
 ```
 src/db.ts     SQLite schema + ops (logBout, getStats, …)
-src/cli.ts    command surface (log / show / list / stats)
+src/cli.ts    command surface (log / show / list / stats / export)
 JUDGING.md    the portable judging rubric — the cross-harness contract
 skill/        Claude Code skill wrapper (symlink into ~/.claude/skills/bout)
 test/         db round-trip + supersede + id-collision coverage

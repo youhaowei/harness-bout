@@ -5,6 +5,7 @@ import {
   getLatestBoutForTicket,
   listBouts,
   getStats,
+  exportBouts,
   OUTCOMES,
   SCOPE_FITS,
   SENTIMENTS,
@@ -101,6 +102,11 @@ Usage:
   bout stats [--task-type X] [--harness Y]
                               Strengths/weaknesses per harness & model (primary);
                               win-rate + decision violations (secondary).
+  bout export [<ticket>] [--task-type X] [--include-superseded]
+                              Neutral per-candidate projection for external
+                              consumers (e.g. an estimation/retro system). Emits
+                              bout's own facts only — no effort/difficulty scoring;
+                              the consumer interprets.
 
 Storage: SQLite at \$BOUT_DB_DIR or ~/.harness-bout/bout.db
 `;
@@ -147,6 +153,17 @@ switch (command) {
 
   case "stats": {
     out(getStats({ taskType: flags["task-type"], harness: flags.harness }));
+    break;
+  }
+
+  case "export": {
+    out(
+      exportBouts({
+        ticket: flags.ticket ?? positional[0],
+        taskType: flags["task-type"],
+        includeSuperseded: flags["include-superseded"] === "true",
+      }),
+    );
     break;
   }
 
